@@ -29,7 +29,7 @@
     if (frame) frame.remove(); // il sito viene scaricato del tutto, non resta in sottofondo
     frame = null;
     viewer.hidden = true;
-    busy(false);
+    busy(false, 'cookidoo');
   }
 
   function openViewer(link) {
@@ -44,7 +44,7 @@
     outside.href = link.url;
     viewer.append(frame);
     viewer.hidden = false;
-    busy(true);
+    busy(true, 'cookidoo');
   }
 
   back.addEventListener('click', closeViewer);
@@ -89,6 +89,8 @@
   async function send(action, body) {
     try {
       render(await api(`/api/modules/dispensa/${action}`, body));
+      // Altri moduli possono reagire (la cucina propone di aggiungerlo alla lista della spesa).
+      if (action === 'togli') document.dispatchEvent(new CustomEvent('jarvis:dispensa-tolto', { detail: body.nome }));
     } catch (e) {
       log('Dispensa', e.message, 'err');
     }

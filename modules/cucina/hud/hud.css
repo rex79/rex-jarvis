@@ -1,0 +1,51 @@
+.cucina { display: flex; flex-direction: column; gap: 12px; }
+.cucina h3 { margin: 6px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--cyan-soft); }
+.cucina-timers { display: flex; flex-direction: column; gap: 8px; }
+.cucina-timers:empty { display: none; }
+.cucina-timer { display: flex; align-items: center; gap: 8px; }
+.cucina-timer span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cucina-clock { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--cyan-soft); }
+.cucina-timer .cucina-clock { font-size: 22px; }
+.cucina-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; }
+.cucina-quick button { padding: 8px 0; letter-spacing: 0; font-size: 15px; text-transform: none; }
+.cucina-form { display: flex; gap: 8px; }
+.cucina-form input {
+  flex: 1; min-width: 0; padding: 8px 10px; background: transparent; border: 1px solid var(--line);
+  color: var(--text); font: inherit; font-size: 14px;
+}
+.cucina-form input.cucina-minutes { flex: 0 0 72px; }
+.cucina-form input:focus { outline: 0; border-color: var(--cyan); }
+.cucina-awake[aria-pressed="true"] { color: var(--green); border-color: var(--green); }
+.cucina-shop { margin: 0; gap: 6px; }
+.cucina-shop li > button { width: 100%; padding: 8px 10px; text-align: left; text-transform: none; letter-spacing: .02em; font-size: 14px; color: var(--text); }
+.cucina-shop li > button.open { border-color: var(--cyan); }
+.cucina-places { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0 4px; }
+.cucina button.armed { border-color: var(--red); color: var(--red); }
+body[data-layout="tablet"] .cucina-timer .cucina-clock { font-size: 32px; }
+body[data-layout="tablet"] .cucina-quick button { font-size: 20px; min-height: 60px; }
+body[data-layout="tablet"] .cucina-form input { font-size: 17px; min-height: 52px; }
+body[data-layout="tablet"] .cucina-shop li > button { font-size: 17px; }
+
+/* Sopra tutto, anche una ricetta aperta nel riquadro interno (z-index 20) e la schermata a riposo. */
+.cucina-bar { position: fixed; left: 24px; bottom: 24px; z-index: 25; display: flex; flex-wrap: wrap; gap: 8px; max-width: calc(100vw - 220px); pointer-events: none; }
+.cucina-chip { display: flex; align-items: baseline; gap: 10px; padding: 10px 16px; background: #04111b; border: 1px solid var(--cyan); border-radius: 999px; }
+.cucina-chip > span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cucina-chip .cucina-clock { font-size: 20px; }
+.cucina-chip.mute { color: var(--amber); border-color: var(--amber); font-size: 13px; }
+body[data-layout="tablet"] .cucina-bar { bottom: 100px; }
+/* Nella sezione Cucina il conto è già in alto: qui coprirebbe la lista (ma serve se c'è una ricetta aperta sopra). */
+body[data-layout="tablet"]:has([data-view="cucina"].active):not(:has(.webview:not([hidden]))) .cucina-chip:not(.mute) { display: none; }
+body[data-layout="tablet"] .cucina { padding-bottom: 80px; } /* in fondo c'è il tasto Voce */
+.cucina-question {
+  position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 26; display: flex; align-items: center; gap: 12px;
+  width: min(680px, calc(100vw - 32px)); padding: 14px 18px; background: #04111b; border: 1px solid var(--cyan); box-shadow: 0 0 30px rgba(94,214,255,.25);
+}
+.cucina-question p { flex: 1; margin: 0; overflow-wrap: anywhere; }
+.cucina-question button { min-width: 64px; }
+.cucina-alarm { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: center; gap: 40px; padding: 24px; overflow-y: auto; background: rgba(2, 6, 12, .95); text-align: center; }
+.cucina-ring-name { margin: 0; font-size: clamp(40px, 10vw, 96px); line-height: 1.1; color: var(--amber); overflow-wrap: anywhere; animation: cucina-blink 1s ease-in-out infinite; }
+.cucina-ring-text { margin: 8px 0 24px; font-size: 22px; }
+.cucina-ring-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.cucina-alarm .cucina-ring-actions button, body[data-layout] .cucina-ring-actions button { min-height: 76px; min-width: 150px; font-size: 18px; }
+.cucina-ring-actions .main, .cucina-question .main { color: var(--bg); background: var(--cyan); border-color: var(--cyan); }
+@keyframes cucina-blink { 50% { opacity: .55; } }

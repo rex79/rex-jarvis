@@ -358,12 +358,40 @@ $('pair-form').addEventListener('submit', async (event) => {
   }
 });
 
+// Un modulo occupato (un timer, una ricetta aperta) tiene lontana la schermata a riposo e, dove il browser
+// lo permette (solo in https), lo schermo acceso. Ognuno ha il suo motivo: si spegne quando non ne resta nessuno.
+const busyReasons = new Set();
+let wakeLock = null;
+let wakeAsking = false;
+function busy(on, reason = 'modulo') {
+  if (on) busyReasons.add(reason); else busyReasons.delete(reason);
+  if (busyReasons.size) document.body.dataset.busy = '1'; else delete document.body.dataset.busy;
+  keepAwake();
+}
+async function keepAwake() {
+  if (!busyReasons.size) {
+    if (wakeLock) wakeLock.release().catch(() => {});
+    wakeLock = null;
+    return;
+  }
+  if (wakeLock || wakeAsking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  wakeAsking = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    wakeLock = lock;
+  } catch { /* batteria scarica o permesso negato: decide il tablet */ }
+  wakeAsking = false;
+  if (!busyReasons.size) keepAwake(); // non serve più
+}
+document.addEventListener('visibilitychange', keepAwake); // il browser lo toglie quando la pagina è nascosta
+
 // Quello che un modulo (modules/<nome>/hud/hud.js) può usare della dashboard, senza toccare questo file.
 const statusListeners = [];
 window.Jarvis = {
   $, api, ask, log, setState, refresh, paired, openLink, tablet,
   onLink(handler) { linkHandlers.push(handler); }, // handler(link) → true se l'ha aperto lui
-  busy(on) { if (on) document.body.dataset.busy = '1'; else delete document.body.dataset.busy; }, // niente schermata a riposo
+  busy, // busy(true, 'motivo') … busy(false, 'motivo'): niente schermata a riposo e schermo acceso
   token: () => token,
   touch() { lastTouch = Date.now(); },
   onStatus(listener) { statusListeners.push(listener); },

@@ -141,7 +141,7 @@ module Dispensa
   module Commands
     PLACE = /\b(?:(?:al|nel|in|dal|del|sul|il|a)\s+)?(#{PLACES.values.flat_map { |p| p[:words] }.join('|')})\b/
     ADD = /\A(?:aggiungi|aggiungere|metti|mettere|inserisci|segna|registra|ho messo|ho aggiunto|ho comprato|abbiamo messo|abbiamo comprato)\b/
-    REMOVE = /\A(?:togli|togliere|rimuovi|elimina|cancella|leva|ho finito|ho mangiato|ho usato|ho consumato|ho tolto|abbiamo finito|abbiamo mangiato)\b/
+    REMOVE = /\A(?:togli|togliere|rimuovi|elimina|cancella|leva|ho finito|ho mangiato|ho usato|ho consumato|ho tolto|abbiamo finito|abbiamo mangiato|è finit[oa]|sono finit[ei])\b/
     LIST = /\b(?:(?:cosa|cos|che) (?:ho|c è|ci sta|abbiamo|è rimasto|rimane|resta)|elenc\w*|lista|mostra\w*|leggi\w*)\b/
     EVERYWHERE = /\b(?:in casa|da mangiare)\b/
     COOK = /\b(?:cucin\w*|mangi\w*|pranz\w*|cena|cenare|ceno|ceniamo|ricett\w*|prepar\w*|piatt\w*|dolc\w*|tort\w*|antipast\w*|contorn\w*|colazione|merenda|spuntin\w*|bimby|cookidoo)\b/
@@ -175,6 +175,8 @@ module Dispensa
     # strict: solo le richieste chiare (l'utente ha detto "personale"); foods: le parole degli alimenti in casa.
     def self.parse(text, strict: false, foods: -> { [] })
       clean = normalize(text)
+      return nil if clean.match?(/\btimer\b/) # "metti un timer per il frigo" è del modulo cucina
+
       place = place_of(clean)
       if clean.match?(ADD)
         place && Action.new(kind: :add, place: place, items: items(clean.sub(ADD, "")))
