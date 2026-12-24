@@ -64,11 +64,33 @@ Una variabile già presente nell'ambiente ha la precedenza sul file. Un altro pe
 indica con `JARVIS_ENV_FILE`. Il cron funziona senza altro, perché Jarvis legge il file da solo.
 Se la chiave è errata o il credito è finito il digest si ferma subito con un messaggio chiaro.
 
-Variabili: `JARVIS_DIGEST_PROVIDER` (`ollama` o `openrouter`), `JARVIS_DIGEST_MODEL`
+Variabili: `JARVIS_DIGEST_PROVIDER` (`ollama`, `openrouter` o `claude`), `JARVIS_DIGEST_MODEL`
 (con Ollama default = modello principale, con OpenRouter obbligatorio), `JARVIS_DIGEST_ITEMS` (8),
 `JARVIS_DIGEST_HOURS` (48), `GITHUB_TOKEN` (opzionale, alza i limiti dell'API).
 I contenuti dei feed sono non attendibili: il modello che li riassume non ha tool
 e i link nel digest li scrive il codice, non il modello.
+
+### Digest e ricette con l'abbonamento Claude
+Con Claude Code installato sul Mac mini, digest e ricette della dispensa possono usare il tuo piano Claude
+invece di OpenRouter: consumano i limiti dell'abbonamento, gli stessi di Claude Code. Chat, note e contesto
+di lavoro restano su Ollama locale.
+
+1. `claude setup-token` apre il browser e stampa un token valido un anno (il normale accesso scade, e il cron
+   non può rifarlo). Copialo solo in `~/.jarvis_env`, mai in chat o nel repository.
+2. In `~/.jarvis_env`:
+   ```bash
+   CLAUDE_CODE_OAUTH_TOKEN=...
+   JARVIS_DIGEST_PROVIDER=claude
+   ```
+3. `bin/hud-service install`, poi prova con `ruby jarvis.rb --ask "personale: la ricetta della carbonara"`.
+
+- **Riserva:** se `OPENROUTER_API_KEY` e `JARVIS_DIGEST_MODEL` (o `JARVIS_DISPENSA_MODEL`) ci sono ancora,
+  quando Claude non risponde o i limiti sono finiti Jarvis usa OpenRouter per 15 minuti, poi riprova. Quelle
+  richieste si pagano a consumo: togli la chiave se non le vuoi.
+- **Modello:** `JARVIS_CLAUDE_MODEL` (default `haiku`, veloce e leggero sui limiti; oppure `sonnet`).
+- **Sicurezza:** Claude parte senza strumenti, MCP, hook né impostazioni, in una cartella vuota, e non vede le
+  altre chiavi. `ANTHROPIC_API_KEY` non gli viene passata, così non si paga l'API per sbaglio.
+- `JARVIS_CLAUDE_BIN` indica dove si trova `claude` se non è in `~/.local/bin` o nel `PATH`.
 
 ### Reddit con OAuth
 Reddit limita spesso i feed RSS pubblici (errore 429). Con un'app gratuita di tipo *script*
@@ -210,8 +232,8 @@ Cosa c'è in congelatore, frigo e dispensa, e cosa cucinarci. Detto a voce o scr
 
 - **Elenco:** `~/brain/casa/dispensa.md`, una nota come le altre (indicizzata, correggibile a mano). Aggiungere,
   togliere ed elencare usa regole fisse, senza modello: risposta immediata e sempre uguale.
-- **Ricette e idee per i pasti:** un modello su OpenRouter (`JARVIS_DISPENSA_MODEL`, altrimenti quello del
-  digest), a cui arriva la tua frase; l'elenco degli alimenti gli arriva solo quando chiedi di usare quello
+- **Ricette e idee per i pasti:** Claude se `JARVIS_DIGEST_PROVIDER=claude`, altrimenti un modello su
+  OpenRouter (`JARVIS_DISPENSA_MODEL` o quello del digest), a cui arriva la tua frase; l'elenco degli alimenti gli arriva solo quando chiedi di usare quello
   che hai (un posto, "in casa", "quello che ho", "gli avanzi"). Se non risponde e avevi chiesto di usare
   quello che hai, ricevi comunque l'elenco.
 - **Cosa esce dal computer:** solo la frase di cucina e, se lo chiedi, l'elenco degli alimenti. Mai le note

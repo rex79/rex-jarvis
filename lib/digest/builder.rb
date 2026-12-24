@@ -1,6 +1,6 @@
 require "fileutils"
 require_relative "../ollama"
-require_relative "../openrouter"
+require_relative "../online_llm"
 require_relative "../config"
 
 module DailyDigest
@@ -25,8 +25,8 @@ module DailyDigest
     def self.default_llm
       case Config::DIGEST_PROVIDER
       when "ollama"     then Ollama.new(model: Config::DIGEST_MODEL)
-      when "openrouter" then OpenRouter.new(model: Config::DIGEST_MODEL)
-      else raise ArgumentError, "JARVIS_DIGEST_PROVIDER non valido: #{Config::DIGEST_PROVIDER} (ollama | openrouter)"
+      when "openrouter", "claude" then OnlineLLM.build(Config::DIGEST_MODEL)
+      else raise ArgumentError, "JARVIS_DIGEST_PROVIDER non valido: #{Config::DIGEST_PROVIDER} (ollama | openrouter | claude)"
       end
     end
 
@@ -41,15 +41,16 @@ module DailyDigest
       ]
       answer = @llm.chat(messages, options: { num_predict: 160, temperature: 0.2 })["message"]["content"].to_s
       sanitize(answer)
-    rescue OpenRouter::AuthError
-      raise # chiave errata o credito finito: inutile ripetere per ogni voce, il digest si ferma
+    rescue OpenRouter::AuthError, ClaudeCli::AuthError
+      raise # chiave errata, credito o limiti finiti: inutile ripetere per ogni voce, il digest si ferma
     rescue StandardError => e
       warn "⚠️  riassunto fallito per '#{item.title}': #{e.message}"
       item.text[0, 200]
     end
 
     def render(items, summaries, date, model: @llm.model, labels: {})
-      where = Config::DIGEST_PROVIDER == "ollama" ? "in locale" : "via #{Config::DIGEST_PROVIDER}"
+      provider = @llm.respond_to?(:provider) ? @llm.provider : Config::DIGEST_PROVIDER
+      where = provider == "ollama" ? "in locale" : "via #{provider}"
       lines = ["# AI Daily — #{date.day} #{MONTHS[date.month - 1]} #{date.year}", ""]
       lines << "> #{items.size} segnalazioni selezionate e riassunte #{where} con #{model}. " \
                "I post Reddit sono segnalazioni da verificare, non notizie confermate."

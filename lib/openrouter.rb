@@ -19,6 +19,8 @@ class OpenRouter
     @api_key = api_key
   end
 
+  def provider = "openrouter"
+
   def chat(messages, options: nil, **)
     payload = { "model" => @model, "messages" => messages }
     payload["max_tokens"] = options[:num_predict] if options&.key?(:num_predict)

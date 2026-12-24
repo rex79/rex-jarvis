@@ -18,8 +18,10 @@ module Config
   KEEP_ALIVE  = "30m"
 
   # Solo il digest può usare un provider online (contenuti pubblici); chat e note restano su Ollama locale.
-  DIGEST_PROVIDER = ENV.fetch("JARVIS_DIGEST_PROVIDER", "ollama") # ollama | openrouter
+  DIGEST_PROVIDER = ENV.fetch("JARVIS_DIGEST_PROVIDER", "ollama") # ollama | openrouter | claude
   DIGEST_MODEL  = ENV["JARVIS_DIGEST_MODEL"] || (DIGEST_PROVIDER == "ollama" ? MAIN_MODEL : nil)
+  # Con provider claude: modello usato con l'abbonamento, via Claude Code. JARVIS_DIGEST_MODEL resta la riserva su OpenRouter.
+  CLAUDE_MODEL  = ENV.fetch("JARVIS_CLAUDE_MODEL", "haiku")
   OPENROUTER_URL = ENV.fetch("OPENROUTER_URL", "https://openrouter.ai/api/v1/chat/completions")
   DIGEST_ITEMS  = ENV["JARVIS_DIGEST_ITEMS"] && Integer(ENV["JARVIS_DIGEST_ITEMS"]) # default: somma dei posti delle categorie
   DIGEST_HOURS  = Integer(ENV.fetch("JARVIS_DIGEST_HOURS", "48"))
