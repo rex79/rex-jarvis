@@ -17,6 +17,18 @@ ruby test/test_tools.rb   # test
 ## Configurazione (variabili d'ambiente)
 `JARVIS_MODEL`, `JARVIS_EMBED_MODEL`, `JARVIS_BRAIN` (default `~/brain`), `OLLAMA_URL`.
 
+### Indicizzazione lenta su CPU vecchie
+`nomic-embed-text` è in formato F16: sulle CPU senza istruzioni F16C (`grep f16c /proc/cpuinfo` non
+trova nulla, come sul Mac mini 2011) un frammento richiede ~50 s. La versione quantizzata ne impiega ~4
+e dà vettori quasi identici, quindi l'indice esistente resta valido:
+```bash
+printf 'FROM nomic-embed-text\n' > /tmp/Modelfile
+ollama create nomic-embed-text-q8 --quantize q8_0 -f /tmp/Modelfile
+echo 'JARVIS_EMBED_MODEL=nomic-embed-text-q8' >> ~/.jarvis_env
+```
+L'indice viene salvato dopo ogni file, dai più recenti: se l'indicizzazione si interrompe, la volta
+dopo riprende da dove era arrivata.
+
 ## Tool dell'agente
 `search_notes`, `list_files`, `read_file`, `save_note`, `current_time`.
 L'accesso ai file è limitato alla cartella note.
