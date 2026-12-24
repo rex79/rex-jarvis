@@ -266,3 +266,15 @@ class DispatcherTest < Minitest::Test
     assert_equal "risposta", reply.text
   end
 end
+
+class WorkStaysLocalTest < Minitest::Test
+  # Le richieste di lavoro (briefing compreso) le gestisce solo l'agente locale, con i soli strumenti delle note.
+  def test_work_requests_are_answered_by_the_local_agent
+    llm = Class.new { def chat(*, **) = { "message" => { "content" => "dal modello locale" } } }.new
+    agent = Agent.new(Contexts.work, llm: llm)
+    reply = Dispatcher.new(agent_factory: ->(_) { agent }, music: nil).handle("dammi il briefing")
+    assert_equal "dal modello locale", reply.text
+    assert_equal "lavoro · parole chiave", reply.label
+    assert_equal %w[search_notes list_files read_file save_note current_time], agent.tool_names
+  end
+end

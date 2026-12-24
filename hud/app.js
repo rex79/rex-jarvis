@@ -31,8 +31,6 @@ function showPairing() {
   if (!$('pair-dialog').open) $('pair-dialog').showModal();
 }
 
-function setCopilot(active) { $('copilot-badge').hidden = !active; }
-
 function setText(id, value) { $(id).textContent = value ?? '–'; }
 
 function setState(state, label) {
@@ -62,8 +60,6 @@ function render(s) {
   if (personal) badge.className = 'badge ok';
   $('audio-panel').hidden = personal;
   $('work-model').parentElement.hidden = personal;
-
-  setCopilot(s.copilot_active);
 
   const sys = s.system || {};
   if (sys.error) {
@@ -211,7 +207,6 @@ async function ask(text) {
   try {
     const reply = await api('/api/ask', { text });
     log(`Jarvis · ${reply.label}`, reply.text, reply.label.startsWith('lavoro') ? 'work' : '', reply.links);
-    setCopilot(reply.copilot_active);
     setState('idle', 'IN ASCOLTO');
     return reply;
   } catch (e) {

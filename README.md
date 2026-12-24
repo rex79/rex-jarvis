@@ -346,7 +346,7 @@ Con ufw attivo: `sudo ufw allow from 192.168.2.0/24 to any port 80,443 proto tcp
   Dopo 3 minuti senza tocchi compare la schermata a riposo con l'ora, che si sposta di poco ogni minuto
   per non segnare lo schermo; un tocco la chiude. Tenere acceso lo schermo spetta al tablet (app kiosk o
   impostazioni). Dopo un `git pull` che cambia solo HTML, CSS o JS basta ricaricare la pagina.
-- **Solo contesto personale:** i comandi non arrivano mai al contesto di lavoro né a Copilot e il pannello
+- **Solo contesto personale:** i comandi non arrivano mai al contesto di lavoro e il pannello
   Audio è nascosto (i comandi musicali funzionano solo su macOS).
 - **Accesso:** la pagina non contiene token. Ogni dispositivo ne ottiene uno suo con il codice (5 tentativi,
   poi il codice non vale più); sul Mac mini, in `~/.jarvis/hud_pairing.json`, restano solo le impronte.
@@ -354,36 +354,6 @@ Con ufw attivo: `sudo ufw allow from 192.168.2.0/24 to any port 80,443 proto tcp
   l'indirizzo di ascolto.
 - **Limite:** senza `JARVIS_HUD_TLS=1` il traffico è HTTP in chiaro sulla LAN, quindi chi è sulla stessa rete
   Wi-Fi potrebbe leggerlo. Con HTTPS (vedi il modulo Voce) viaggia cifrato con il certificato del Mac mini.
-
-## Agente Copilot Studio (contesto di lavoro)
-Jarvis inoltra le richieste di lavoro all'agente aziendale Copilot Studio con il client ufficiale
-Microsoft (`microsoft-agents-copilotstudio-client`), in un ambiente Python isolato in `.venv`.
-
-```bash
-bin/setup-copilot                 # installa il client in .venv (escluso da git)
-ruby jarvis.rb --copilot-login    # accesso Microsoft nel browser (una volta; MFA compresa)
-ruby jarvis.rb --copilot-status
-ruby jarvis.rb --ask "Jarvis, dammi il daily briefing"
-```
-In `~/.jarvis_env`: `JARVIS_COPILOT_TENANT_ID`, `JARVIS_COPILOT_CLIENT_ID` (registrazione app Entra ID,
-client pubblico, permesso delegato Power Platform `CopilotStudio.Copilots.Invoke`),
-`JARVIS_COPILOT_ENVIRONMENT_ID` e `JARVIS_COPILOT_AGENT` (schema name dell'agente).
-
-- Le frasi con "copilot", "briefing" o "agente" nel contesto di lavoro vanno **direttamente** all'agente,
-  senza passare dal modello locale; le parole rivolte a Jarvis ("Jarvis, chiedi a Copilot…") vengono
-  tolte. Nella stessa sessione la conversazione con l'agente prosegue.
-- Conversazione agganciata: dopo una risposta dell'agente, i messaggi di lavoro successivi ("inseriscile
-  nei to-do") vanno a lui nella stessa conversazione per 15 minuti dall'ultimo scambio, anche senza
-  la parola "copilot". La chiudono "Jarvis, nuova conversazione", 15 minuti di silenzio, un messaggio
-  personale o un comando musicale. La dashboard mostra "Copilot · conversazione aperta". Anche lo
-  strumento `ask_copilot` dell'agente locale continua la stessa conversazione.
-- Ogni risposta viene salvata anche in `JARVIS_WORK_DIR/copilot/` (ricercabile con `search_notes`).
-- L'agente è anche lo strumento `ask_copilot`, disponibile **solo** nel contesto di lavoro.
-- Privacy: è l'unica eccezione al "solo locale" del contesto di lavoro, e porta i dati solo al tenant
-  Microsoft dell'azienda: il ponte rifiuta endpoint che non siano `*.api.powerplatform.com`. Il token
-  resta nel Portachiavi di macOS (`msal-extensions`), mai in chiaro su disco.
-- L'agente usa i suoi strumenti (salvataggi, Jira, posta…) come quando lo usi da Teams: una richiesta
-  come "salvamelo" fa davvero salvare.
 
 ## Finanza (modules/finanza)
 Il piccolo portafoglio Fineco (ETF azionario globale + ETF monetario + PAC): ogni mattina alle 6:30 Jarvis

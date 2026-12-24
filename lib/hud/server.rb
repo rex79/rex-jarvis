@@ -7,7 +7,6 @@ require_relative "tls"
 require_relative "../modules"
 require_relative "../ollama"
 require_relative "../tools/music"
-require_relative "../tools/copilot"
 
 # Server HTTP minimo per la dashboard, solo libreria standard. Anche se ascolta solo su
 # 127.0.0.1, una pagina web qualsiasi aperta nel browser potrebbe provare a mandargli
@@ -97,7 +96,7 @@ class HudServer
     when ["GET", "/"] then page
     when ["GET", "/app.css"], ["GET", "/app.js"] then asset(path)
     when ["POST", "/api/pair"] then @pairing ? pair(headers, body) : Response.new(404, "text/plain", "non trovato")
-    when ["GET", "/api/status"] then api(headers) { @status.snapshot.merge(copilot_active: copilot_active?, modules: @modules.status) }
+    when ["GET", "/api/status"] then api(headers) { @status.snapshot.merge(modules: @modules.status) }
     when ["POST", "/api/ask"] then api(headers, post: true) { ask(parse(body)["text"]) }
     when ["POST", "/api/music"] then api(headers, post: true) { music(parse(body)) }
     else module_route(method, path, headers, body) || Response.new(404, "text/plain", "non trovato")
@@ -141,14 +140,10 @@ class HudServer
     return Response.new(403, "application/json", '{"error":"origine non consentita"}') if post && !allowed_origin?(headers["origin"])
 
     Response.new(200, "application/json", JSON.generate(yield))
-  rescue ArgumentError, Music::Error, Copilot::Error => e
+  rescue ArgumentError, Music::Error => e
     Response.new(422, "application/json", JSON.generate(error: e.message))
   rescue Ollama::Unavailable => e # il modello locale non ce l'ha fatta: lo si dice chiaramente
     Response.new(503, "application/json", JSON.generate(error: e.message))
-  end
-
-  def copilot_active?
-    @dispatcher.respond_to?(:session) && @dispatcher.session.active?
   end
 
   def valid_token?(given)
@@ -174,8 +169,8 @@ class HudServer
 
     started = Time.now
     reply = @lock.synchronize { @dispatcher.handle(text) }
-    { label: reply.label, text: reply.text.to_s, links: Array(reply.links), copilot_active: copilot_active? }
-  rescue ArgumentError, Music::Error, Copilot::Error
+    { label: reply.label, text: reply.text.to_s, links: Array(reply.links) }
+  rescue ArgumentError, Music::Error
     raise
   rescue StandardError => e
     # Nel log (solo su questo computer) restano l'errore e l'inizio della frase, per capire cosa è successo.

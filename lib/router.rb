@@ -12,7 +12,7 @@ module Router
 
   PREFIXES = { "lavoro" => :work, "work" => :work, "personale" => :personal, "personal" => :personal }.freeze
 
-  WORK_WORDS = %w[briefing riunion meeting progett client jira copilot knowledge uat steering scadenz
+  WORK_WORDS = %w[briefing riunion meeting progett client jira knowledge uat steering scadenz
                   stakeholder report rischi blocker decision follow-up agenda].freeze
   PERSONAL_WORDS = %w[musica canzon brano playlist spotify riproduci metti suona pausa volume
                       album artista].freeze

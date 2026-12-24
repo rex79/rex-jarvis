@@ -14,7 +14,7 @@ def utf8(text)
 end
 
 # Un'opzione scritta male (--hub-pair) non deve aprire la chat in silenzio: si ferma e suggerisce quella giusta.
-OPTIONS = %w[--index --site --publish --digest --finanza --dry-run --copilot-login --copilot-status --hud-pair --hud-revoke
+OPTIONS = %w[--index --site --publish --digest --finanza --dry-run --hud-pair --hud-revoke
              --hud --lan --port --context --ask].freeze
 WITH_VALUE = %w[--port --context --ask].freeze
 unknown = ARGV.each_with_index.select { |arg, i| arg.start_with?("-") && !OPTIONS.include?(arg) && !(i.positive? && WITH_VALUE.include?(ARGV[i - 1])) }.map(&:first)
@@ -60,23 +60,6 @@ if ARGV.include?("--finanza")
   exit
 end
 
-if ARGV.include?("--copilot-login") || ARGV.include?("--copilot-status")
-  require_relative "lib/tools/copilot"
-  begin
-    if ARGV.include?("--copilot-login")
-      puts "Si apre il browser per l'accesso Microsoft aziendale…"
-      data = Copilot.login
-      puts "✅ Collegato come #{data['account']}"
-    else
-      data = Copilot.status
-      puts data["logged_in"] ? "✅ Collegato come #{data['account']}" : "Non collegato: ruby jarvis.rb --copilot-login"
-    end
-  rescue Copilot::Error => e
-    abort "❌ #{e.message}"
-  end
-  exit
-end
-
 if ARGV.include?("--hud-pair") || ARGV.include?("--hud-revoke")
   require_relative "lib/hud/pairing"
   if ARGV.include?("--hud-revoke")
@@ -107,11 +90,7 @@ end
 # Ogni comando va al contesto giusto (lavoro o personale); --context lo forza.
 dispatcher = nil
 handle = lambda do |text|
-  dispatcher ||= Dispatcher.new(forced: arg_value("--context"), modules: Modules.load).tap do |d|
-    d.progress = lambda do |seconds|
-      $stderr.print "\r⏳ Copilot sta lavorando… #{seconds / 60}:#{format('%02d', seconds % 60)}" if $stderr.tty?
-    end
-  end
+  dispatcher ||= Dispatcher.new(forced: arg_value("--context"), modules: Modules.load)
   reply = dispatcher.handle(text)
   puts "[#{reply.label}]"
   [reply.text, *Array(reply.links).map { |link| "→ #{link[:title]}: #{link[:url]}" }].join("\n")
@@ -119,13 +98,10 @@ end
 
 begin
   if (question = arg_value("--ask"))
-    answer = handle.call(question)
-    $stderr.print "\r\e[K" if $stderr.tty?
-    puts answer
+    puts handle.call(question)
     exit
   end
-rescue Privacy::Error, ArgumentError, Music::Error, Copilot::Error => e
-  $stderr.print "\r" if $stderr.tty?
+rescue Privacy::Error, ArgumentError, Music::Error => e
   abort "❌ #{e.message}"
 end
 
@@ -141,7 +117,6 @@ loop do
 
   begin
     answer = handle.call(question)
-    $stderr.print "\r\e[K" if $stderr.tty?
     puts "\nJarvis: #{answer}\n\n"
   rescue Privacy::Error => e
     abort "❌ #{e.message}"
