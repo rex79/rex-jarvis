@@ -9,6 +9,7 @@ require_relative "filesystem"
 # la cartella personale (Config::BRAIN_DIR), come prima.
 class Notes
   CHUNK_CHARS = 800
+  EMBED_BATCH = 4 # frammenti per richiesta: su una CPU lenta un file intero supera il timeout di Ollama
 
   attr_reader :root
 
@@ -50,34 +51,39 @@ class Notes
     "Nota salvata in #{File.basename(path)} (esegui --index per renderla ricercabile)"
   end
 
-  # Re-indicizza solo i file modificati dall'ultima volta.
+  # Re-indicizza solo i file modificati dall'ultima volta, dai più recenti. Salva dopo ogni file:
+  # se il modello locale non fa in tempo, il lavoro già fatto resta e la volta dopo si riparte da lì.
   def build_index
-    old = load_index.group_by { |c| c["file"] }
-    files = Dir.glob(File.join(@root, "**", "*.md")).sort
-    chunks = []
+    index = load_index.group_by { |c| c["file"] }
+    files = Dir.glob(File.join(@root, "**", "*.md")).to_h { |path| [path.delete_prefix(@root + File::SEPARATOR), path] }
+    index.select! { |rel, _| files.key?(rel) }
 
-    files.each do |path|
-      rel = path.delete_prefix(@root + File::SEPARATOR)
-      mtime = File.mtime(path).to_i
-
-      cached = old[rel]
-      if cached && cached.first["mtime"] == mtime
-        chunks.concat(cached)
+    mtimes = files.transform_values { |path| File.mtime(path).to_i }
+    stale = files.keys.reject { |rel| index[rel]&.first&.fetch("mtime") == mtimes[rel] }
+    stale.sort_by { |rel| [-mtimes[rel], rel] }.each do |rel|
+      pieces = self.class.split(File.read(files[rel], encoding: "UTF-8").scrub)
+      if pieces.empty?
+        index.delete(rel)
         next
       end
 
-      pieces = self.class.split(File.read(path, encoding: "UTF-8").scrub)
-      next if pieces.empty?
-
-      vectors = Ollama.embed(pieces.map { |p| "search_document: #{p}" })
-      pieces.zip(vectors).each do |text, vec|
-        chunks << { "file" => rel, "mtime" => mtime, "text" => text, "vector" => vec }
-      end
+      vectors = pieces.each_slice(EMBED_BATCH).flat_map { |batch| Ollama.embed(batch.map { |p| "search_document: #{p}" }) }
+      index[rel] = pieces.zip(vectors).map { |text, vec| { "file" => rel, "mtime" => mtimes[rel], "text" => text, "vector" => vec } }
+      write_index(index)
       puts "indicizzato: #{rel} (#{pieces.size} frammenti)"
     end
 
-    File.write(index_file, JSON.generate(chunks))
-    "Indice pronto: #{chunks.size} frammenti da #{files.size} file"
+    write_index(index)
+    "Indice pronto: #{index.values.sum(&:size)} frammenti da #{files.size} file"
+  end
+
+  # Scrive a parte e poi rinomina: chi cerca nel frattempo non trova mai un indice a metà.
+  def write_index(index)
+    tmp = "#{index_file}.#{Process.pid}.tmp"
+    File.write(tmp, JSON.generate(index.values.flatten(1)))
+    File.rename(tmp, index_file)
+  ensure
+    File.delete(tmp) if File.exist?(tmp)
   end
 
   def load_index
