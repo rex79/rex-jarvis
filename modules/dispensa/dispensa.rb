@@ -8,7 +8,7 @@ require_relative "../../lib/modules"
 # Cosa c'è in congelatore, frigo e dispensa, e cosa cucinarci.
 #   - L'elenco sta in ~/brain/casa/dispensa.md: una nota come le altre (indicizzata, modificabile a mano).
 #   - Aggiungere, togliere ed elencare si fa con regole fisse, senza modello: immediato e sempre uguale.
-#   - Ricette e idee per i pasti usano un modello online (OpenRouter), a cui arriva la frase dell'utente.
+#   - Ricette e idee per i pasti usano un modello online (Claude o OpenRouter), a cui arriva la frase dell'utente.
 #     L'elenco degli alimenti gli arriva solo se l'utente chiede di usare quello che ha ("con quello che
 #     ho in frigo", "cosa cucino con gli avanzi"): "la ricetta della carbonara" resta la carbonara.
 #   - Le frasi che sembrano di cucina ma non sono una richiesta chiara ("come si fa il risotto",
@@ -418,14 +418,15 @@ module Dispensa
       clean.scan(/[\p{L}]+/).reject { |word| STOP.include?(word) || ASKING.include?(word) }.first(4).join(" ")[0, 60]
     end
 
-    # Il modello per le idee: JARVIS_DISPENSA_MODEL, altrimenti quello del digest se è già su OpenRouter.
+    # Il modello per le idee: Claude se il digest usa Claude (con OpenRouter di riserva), altrimenti
+    # JARVIS_DISPENSA_MODEL o quello del digest se è già su OpenRouter.
     def llm
       @llm ||= begin
-        require_relative "../../lib/openrouter"
-        model = ENV["JARVIS_DISPENSA_MODEL"] || (Config::DIGEST_PROVIDER == "openrouter" ? Config::DIGEST_MODEL : nil)
-        raise ArgumentError, "imposta JARVIS_DISPENSA_MODEL (un modello di OpenRouter)" if model.to_s.empty?
+        require_relative "../../lib/online_llm"
+        model = ENV["JARVIS_DISPENSA_MODEL"] || (%w[openrouter claude].include?(Config::DIGEST_PROVIDER) ? Config::DIGEST_MODEL : nil)
+        raise ArgumentError, "imposta JARVIS_DISPENSA_MODEL (un modello di OpenRouter)" if model.to_s.empty? && Config::DIGEST_PROVIDER != "claude"
 
-        OpenRouter.new(model: model)
+        OnlineLLM.build(model)
       end
     end
   end

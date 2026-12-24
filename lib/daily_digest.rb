@@ -58,7 +58,7 @@ module DailyDigest
     rescue StandardError => e
       warn "⚠️  indicizzazione fallita (il digest è comunque salvato): #{e.message}"
     end
-  rescue OpenRouter::AuthError, ArgumentError => e
+  rescue OpenRouter::AuthError, ClaudeCli::AuthError, ArgumentError => e
     abort "❌ #{e.message}"
   end
 end
