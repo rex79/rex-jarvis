@@ -7,6 +7,7 @@ require_relative "config"
 #     con dei link da mostrare sotto la risposta), oppure nil. Un modulo può dichiarare
 #     handle(text, strict: false): strict è vero quando l'utente ha detto "personale", e allora il
 #     modulo risponde solo ai comandi di cui è certo, senza tentativi che portino la frase fuori;
+#   - after(nome, text): dopo che un altro modulo ha risposto a quella frase, una riga da aggiungere (o nil);
 #   - tools / call_tool / prompt: strumenti in più per l'agente personale;
 #   - api(method, path, body, headers): le sue API sotto /api/modules/<nome>/…;
 #   - status: cosa mostrare nella dashboard (dentro /api/status → modules.<nome>);
@@ -26,6 +27,7 @@ module Modules
 
   class Base
     def handle(_text) = nil
+    def after(_name, _text) = nil
     def tools = []
     def call_tool(_name, _args) = raise(ArgumentError, "strumento sconosciuto")
     def prompt = nil
@@ -53,7 +55,10 @@ module Modules
       @modules.each do |name, mod|
         knows_strict = mod.method(:handle).parameters.any? { |_, param| param == :strict }
         reply = knows_strict ? mod.handle(text, strict: strict) : mod.handle(text)
-        return [name, reply.is_a?(Reply) ? reply : Reply.new(reply.to_s, [])] if reply
+        next unless reply
+
+        reply = Reply.new(reply.to_s, []) unless reply.is_a?(Reply)
+        return [name, Reply.new([reply.text, *additions(name, text)].join(" "), reply.links)]
       end
       nil
     end
@@ -89,6 +94,18 @@ module Modules
     end
 
     def assets(file) = @names.select { |name| asset(name, file) }
+
+    private
+
+    # Il comando è già stato eseguito: un'aggiunta che fallisce non deve nasconderne la risposta.
+    def additions(name, text)
+      @modules.reject { |other, _| other == name }.filter_map do |other, mod|
+        mod.after(name, text)
+      rescue StandardError => e
+        warn "⚠️  modulo #{other}: #{e.message[0, 160]}"
+        nil
+      end
+    end
   end
 
   def self.none = Set.new

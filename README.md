@@ -206,7 +206,7 @@ le trova ancora. La dashboard non le mostra più.
 Le funzioni che non servono a tutti stanno fuori dal nucleo, ognuna in `modules/<nome>/` con il suo codice,
 i suoi dati, il suo pezzo di dashboard e i suoi test. Si accendono per macchina in `~/.jarvis_env`:
 ```
-JARVIS_MODULES=dispensa,voce
+JARVIS_MODULES=cucina,dispensa,voce
 ```
 Senza quella riga Jarvis è quello di sempre. I moduli valgono solo nel contesto personale: un comando con
 parole o prefisso di lavoro non li raggiunge mai. Per scriverne uno nuovo basta una cartella con
@@ -250,6 +250,30 @@ Cosa c'è in congelatore, frigo e dispensa, e cosa cucinarci. Detto a voce o scr
   riquadro sopra la dashboard (resta lo schermo intero) e **Torna a Jarvis** lo chiude. Se dentro il
   riquadro Cookidoo non ti riconosce come abbonato, **Apri in una scheda** lo apre nel browser normale.
   `JARVIS_COOKIDOO_SEARCH` cambia la pagina di ricerca (default `https://cookidoo.it/search/it-IT`).
+
+### Cucina
+Timer e lista della spesa, con regole fisse: risposta immediata, nessun modello, nulla esce da casa.
+
+| Frase | Cosa succede |
+|---|---|
+| "Timer pasta 9 minuti" · "Un timer di un quarto d'ora per il riso" · "Avvisami tra 20 minuti di girare il pollo" | avvia un timer (fino a 10 insieme) |
+| "Quanto manca?" · "Quanto manca alla pasta?" | dice il tempo rimasto |
+| "Aggiungi 2 minuti al timer della pasta" · "Altri 5 minuti" | lo allunga |
+| "Ferma il timer" · "Ferma tutti i timer" | lo ferma (chiede quale, se sono più di uno) |
+| "Aggiungi il burro alla lista della spesa" · "Devo comprare il pane" | lo segna |
+| "Cosa devo comprare?" · "Togli il burro dalla lista della spesa" · "Svuota la lista della spesa" | legge, toglie, svuota (con conferma) |
+| "Ho finito i piselli" | li toglie dalla dispensa e propone di aggiungerli alla lista: rispondi "sì" o "no" |
+| "Ho comprato il pane" | lo toglie dalla lista e chiede dove metterlo: "in dispensa" |
+
+- **Timer:** stanno sul Mac mini (`~/.jarvis/cucina_timer.json`), quindi restano se il tablet si ricarica o la
+  dashboard riparte. Suonano su ogni dashboard aperta, con un avviso a tutto schermo; il conto si vede anche
+  sopra una ricetta di Cookidoo. **Se nessuna dashboard è aperta non suona nulla.**
+- **Suono:** i browser lo permettono solo dopo un tocco sulla pagina: se serve, lo ricorda un avviso accanto al
+  timer. Il volume è quello multimediale del tablet.
+- **Schermo acceso:** con un timer attivo, una ricetta aperta o il tasto **Tieni acceso lo schermo** (3 ore) la
+  dashboard non va a riposo e chiede al browser di non spegnere lo schermo. Serve HTTPS (`JARVIS_HUD_TLS=1`).
+- **Lista della spesa:** `~/brain/casa/spesa.md`, correggibile a mano. Un tocco su una voce mostra dove metterla
+  una volta comprata. I passaggi da e verso la dispensa valgono se è acceso anche quel modulo.
 
 ### Voce
 Il tasto **Voce** della dashboard accende la modalità vocale: Jarvis ascolta una frase (finisce da sola dopo
