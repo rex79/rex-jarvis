@@ -1,5 +1,5 @@
 .voice-toggle {
-  position: fixed; right: 24px; bottom: 24px; z-index: 5; min-width: 132px; min-height: 60px; padding: 14px 22px;
+  position: fixed; right: 24px; bottom: 24px; z-index: 22; /* anche sopra una ricetta aperta */ min-width: 132px; min-height: 60px; padding: 14px 22px;
   font-size: 15px; letter-spacing: .18em; color: var(--bg); background: var(--cyan); border-color: var(--cyan);
   border-radius: 999px; box-shadow: 0 0 18px rgba(94,214,255,.45);
 }

@@ -166,6 +166,7 @@ if (document.fullscreenEnabled) {
 // Un link di una risposta: i moduli possono aprirlo a modo loro (es. in un riquadro interno);
 // se nessuno lo fa si apre in una nuova scheda. Sono ammessi solo indirizzi https.
 const linkHandlers = [];
+const phraseHandlers = [];
 function openLink(link) {
   if (!/^https:\/\//i.test(link.url)) return;
   if (!linkHandlers.some((handler) => handler(link))) window.open(link.url, '_blank', 'noopener');
@@ -203,10 +204,19 @@ function log(label, text, kind, links) {
 // Manda un comando a Jarvis e mostra la risposta nel registro. Restituisce la risposta, o null se fallisce.
 async function ask(text) {
   log('Tu', text);
+  for (const handler of phraseHandlers) {
+    const done = handler(text);
+    if (done) {
+      log('Jarvis', done);
+      return { label: 'dashboard', text: done, links: [] };
+    }
+  }
   setState('thinking', 'ELABORAZIONE');
   try {
     const reply = await api('/api/ask', { text });
     log(`Jarvis · ${reply.label}`, reply.text, reply.label.startsWith('lavoro') ? 'work' : '', reply.links);
+    const opened = (reply.links || []).find((link) => link.open);
+    if (opened) openLink(opened);
     setState('idle', 'IN ASCOLTO');
     return reply;
   } catch (e) {
@@ -391,6 +401,7 @@ const statusListeners = [];
 window.Jarvis = {
   $, api, ask, log, setState, refresh, paired, openLink, tablet,
   onLink(handler) { linkHandlers.push(handler); }, // handler(link) → true se l'ha aperto lui
+  onPhrase(handler) { phraseHandlers.push(handler); }, // handler(testo) → risposta se la frase riguarda solo questa pagina, altrimenti null
   busy, // busy(true, 'motivo') … busy(false, 'motivo'): niente schermata a riposo e schermo acceso
   token: () => token,
   touch() { lastTouch = Date.now(); },

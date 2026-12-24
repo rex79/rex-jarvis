@@ -137,6 +137,35 @@ class DispensaTest < Minitest::Test
     assert_equal "Aggiunto in frigo: latte.", @mod.handle("metti in frigo il latte", strict: true)
   end
 
+  def test_cookidoo_is_searched_by_voice_without_any_model
+    { "Cerca su Cookidoo il risotto ai funghi." => "risotto ai funghi", "cercami la carbonara su cookidoo" => "carbonara",
+      "Ricetta della carbonara su Cookidoo" => "carbonara", "Cookidoo, risotto alla milanese" => "risotto alla milanese",
+      "cerca una ricetta per la torta di mele su cookidoo" => "torta di mele", "Cerca sul Bimby la vellutata di zucca" => "vellutata di zucca",
+      # come può scriverlo la trascrizione della voce
+      "trova su cucidù la torta di mele" => "torta di mele", "Cerca su Cookie Do il tiramisù." => "tiramisù",
+      "cerca su kukidoo il pane" => "pane" }.each do |text, dish|
+      link = @mod.handle(text, strict: true).links.first
+      assert_equal ["Cookidoo: #{dish}", true, true], link.values_at(:title, :frame, :open), text
+    end
+    assert_equal "https://cookidoo.it/search/it-IT", @mod.handle("Apri Cookidoo").links.first[:url]
+    assert_nil @llm.messages
+    assert_nil @mod.handle("scrivi una nota su cookidoo")
+    @mod.handle("metti in frigo le zucchine")
+    @mod.handle("cerca su cookidoo qualcosa con quello che ho in frigo") # qui i piatti li propone il modello
+    assert_includes @llm.messages.last[:content], "Frigo: zucchine"
+  end
+
+  def test_a_proposed_dish_can_be_opened_by_voice
+    mod = Dispensa::Module.new(store: Dispensa::Store.new(@file), llm: FakeLLM.new(reply: "Idee.\nRICERCHE: carbonara; torta di mele; pasta al forno"))
+    assert_nil mod.handle("aprila") # non è stato proposto nulla
+    refute mod.handle("cosa posso cucinare per cena?").links.any? { |l| l[:open] }
+    { "Aprila" => "carbonara", "apri la seconda" => "torta di mele", "Apri l'ultima" => "pasta al forno",
+      "apri la pasta al forno" => "pasta al forno", "apri la ricetta" => "carbonara" }.each do |text, dish|
+      assert_equal ["Cookidoo: #{dish}", true], mod.handle(text).links.first.values_at(:title, :open), text
+    end
+    ["apri la porta", "apri la lista della spesa", "apri"].each { |text| assert_nil mod.handle(text), text }
+  end
+
   def test_each_proposed_dish_gets_a_cookidoo_search_link
     llm = FakeLLM.new(reply: "**Frittata** di zucchine: sbatti le uova.\n\n- Salmone al forno.\n\nRICERCHE: Frittata di zucchine; salmone al forno!; <script>; ; quarto; quinto")
     reply = Dispensa::Module.new(store: Dispensa::Store.new(@file), llm: llm).handle("cosa posso cucinare per cena?")

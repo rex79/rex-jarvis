@@ -224,6 +224,9 @@ Cosa c'è in congelatore, frigo e dispensa, e cosa cucinarci. Detto a voce o scr
 | "Cosa ho in congelatore?" · "Cosa ho in casa?" | elenca |
 | "Ho finito i piselli" · "Togli il pollo dal freezer" | li toglie |
 | "Cercami la ricetta della carbonara" · "Un'idea per un dolce?" | risponde a quello che chiedi, senza guardare cosa hai in casa |
+| "Cerca su Cookidoo il risotto ai funghi" · "Cerca sul Bimby la vellutata di zucca" · "Apri Cookidoo" | apre subito la ricerca di Cookidoo, senza passare dal modello |
+| "Aprila" · "Apri la seconda" · "Apri la carbonara" | dopo le idee di Jarvis, apre quel piatto su Cookidoo (entro 10 minuti) |
+| "Chiudi la ricetta" · "Torna a Jarvis" | chiude Cookidoo e torna alla dashboard |
 | "Cosa cucino con quello che ho in casa?" · "Una ricetta con gli avanzi" | propone due o tre piatti con gli alimenti segnati |
 | "Ho in frigo zucchine e uova, cosa posso cucinare?" | come sopra: nominare frigo, congelatore o dispensa basta |
 | "Come si fa il risotto?" · "Ho voglia di pizza" | frasi che sembrano di cucina: risponde lo stesso modello, che se non è cucina le lascia all'agente |
