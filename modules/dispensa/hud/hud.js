@@ -1,7 +1,7 @@
 // Modulo dispensa: cosa c'è in congelatore, frigo e dispensa. I nomi arrivano dalla voce o dalla
 // tastiera: sempre inseriti come testo. Un tocco su un alimento chiede conferma, il secondo lo toglie.
 (() => {
-  const { api, log, addView, onStatus, onLink, openLink, busy } = window.Jarvis;
+  const { api, log, addView, onStatus, onLink, onPhrase, openLink, busy } = window.Jarvis;
   const view = addView({ id: 'dispensa', title: 'Dispensa' });
 
   // Riquadro interno per Cookidoo: il sito si apre sopra la dashboard, senza uscire dallo schermo
@@ -53,6 +53,15 @@
     if (!link.frame) return false;
     openViewer(link);
     return true;
+  });
+
+  // Con la ricetta aperta, "chiudi la ricetta" o "torna a Jarvis" vale come il tasto.
+  onPhrase((text) => {
+    const clean = text.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+    if (viewer.hidden || !/^(jarvis )?(chiudi|torna|esci|indietro)\b/.test(clean)) return null;
+    if (/\b(timer|musica|lista)\b/.test(clean)) return null;
+    closeViewer();
+    return 'Ricetta chiusa.';
   });
 
   // Ricerca a mano su Cookidoo, dallo stesso riquadro.

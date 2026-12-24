@@ -195,7 +195,7 @@ module Cucina
   module Commands
     TIMER = /\b(?:timer|taimer|tymer|conto alla rovescia)\b/
     REMIND = /\A(?:avvisami|avvertimi|ricordami|chiamami)\b.*\b(?:tra|fra)\b|\A(?:tra|fra)\b.*\b(?:avvisami|avvertimi|ricordami|chiamami)\b/
-    STOP = /\b(?:ferma\w*|spegni\w*|annulla\w*|cancella\w*|togli\w*|elimina\w*|basta|stop|disattiva\w*|interrompi\w*)\b/
+    STOP = /\b(?:chiudi|ferma\w*|spegni\w*|annulla\w*|cancella\w*|togli\w*|elimina\w*|basta|stop|disattiva\w*|interrompi\w*)\b/
     HUSH = /\A(?:ferma\w*|spegni\w*|stop|basta|silenzio|ok|fatto)\z/ # solo mentre un timer suona
     LEFT = /\b(?:quanto (?:manca|tempo)|a che punto|quali|che|quanti|elenc\w*|mostra\w*|dimmi)\b/
     MORE = /\b(?:allunga\w*|prolunga\w*|altri|altre|altro)\b|\baggiungi\b/

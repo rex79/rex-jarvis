@@ -35,6 +35,12 @@ module Dispensa
     { title: "Cookidoo: #{query}", url: "#{cookidoo}?#{URI.encode_www_form(query: query)}", frame: true }
   end
 
+  # open: la dashboard da cui è partita la richiesta lo apre subito, senza un tocco.
+  def self.cookidoo_page(query = "")
+    link = query.empty? ? { title: "Cookidoo", url: cookidoo, frame: true } : cookidoo_link(query)
+    link.merge(open: true)
+  end
+
   # Parole che non distinguono un alimento da un altro: articoli, numeri, unità di misura.
   STOP = %w[il lo la i gli le l un una uno di del della dei degli delle dello dell d e ed da in con
             due tre quattro cinque sei sette otto nove dieci mezzo mezza po paio
@@ -168,9 +174,20 @@ module Dispensa
               involtini spiedini tagliatelle spaghetti penne fusilli cannelloni piadina panino toast tramezzino bruschetta
               crostini maionese salsa impasto].freeze
     FOOD_KEYS = FOOD.flat_map { |word| Dispensa.key(word) }.freeze
+    # "Cookidoo" come lo scrive chi trascrive la voce: cucidù, cookie do, kukidoo…
+    COOKIDOO = /\b[ckq](?:oo|ou|u|o)(?:c?ch|c?k|cc?|kk|q)(?:ie|i|y|e) ?d(?:oo|ou|uo|ue|o|ò|u|ù)\b/
+    ON_COOKIDOO = /\b(?:(?:su|sul|in|con|da|dal|di) )?(?:#{COOKIDOO})/
+    SEARCH = /\b(?:cerc\w*|trov\w*|apri\w*|mostra\w*|fammi vedere|vai|portami|voglio|vorrei)\b/
+    BIMBY = /\b(?:sul|per il|con il|col|nel) bimby\b/
+    # Quello che nella ricerca non è il piatto: "cercami su cookidoo una ricetta per la torta di mele" → "torta di mele".
+    NOT_DISH = /\b(?:jarvis|per favore|grazie|fammi vedere|ricett\w*|cerc(?:a|ami|are|hi|hiamo)|trov(?:a|ami|are)|apri(?:mi|re)?|mostra(?:mi)?|portami|voglio|vorrei|puoi|mi dai|dammi)\b/
+    AROUND = /(?:il|lo|la|i|gli|le|l|un|uno|una|di|del|dello|della|dei|degli|delle|dell|d|per|a|al|e|come|si|fa|fare|vai|su|sul|che)/
+    # "aprila", "apri la seconda", "apri la carbonara": uno dei piatti appena proposti.
+    OPEN = /\A(?:ok |sì |si |allora |dai )?(?:apri(?:l[oa]|mi)?|mostra(?:mel[oa]|mi)|fammi vedere)\b\s*(.*)\z/
+    ORDINALS = { 0 => /\bprim[oa]\b/, 1 => /\bsecond[oa]\b/, 2 => /\bterz[oa]\b/, -1 => /\bultim[oa]\b/ }.freeze
     ARTICLE = /\A(?:(?:il|lo|la|i|gli|le|l|dei|degli|delle|del|della|dello|dell|di|d)\s+)+/
 
-    Action = Struct.new(:kind, :place, :items, :list_first, :home, :follow, :wide, keyword_init: true)
+    Action = Struct.new(:kind, :place, :items, :list_first, :home, :follow, :wide, :query, keyword_init: true)
 
     # strict: solo le richieste chiare (l'utente ha detto "personale"); foods: le parole degli alimenti in casa.
     def self.parse(text, strict: false, foods: -> { [] })
@@ -178,13 +195,17 @@ module Dispensa
       return nil if clean.match?(/\btimer\b/) # "metti un timer per il frigo" è del modulo cucina
 
       place = place_of(clean)
+      if (query = cookidoo_query(clean))
+        return Action.new(kind: :search, query: query)
+      end
+
       if clean.match?(ADD)
         place && Action.new(kind: :add, place: place, items: items(clean.sub(ADD, "")))
       elsif clean.match?(REMOVE)
         Action.new(kind: :remove, place: place, items: items(clean.sub(REMOVE, "")))
       elsif clean.match?(PRIVATE)
         clean.match?(LIST) && (place || clean.match?(EVERYWHERE)) ? Action.new(kind: :list, place: place) : nil
-      elsif clean.match?(COOK) && clean.match?(ASK)
+      elsif (clean.match?(COOK) && clean.match?(ASK)) || (clean.match?(COOKIDOO) && home?(clean))
         Action.new(kind: :cook, place: place, list_first: home?(clean) && clean.match?(LIST), home: home?(clean))
       elsif clean.match?(FOLLOW) && home?(clean)
         Action.new(kind: :cook, place: place, home: true, follow: true)
@@ -197,6 +218,17 @@ module Dispensa
 
     def self.normalize(text)
       text.to_s.downcase.tr("'’", "  ").gsub(/[^\p{L}\p{N}\s,;]/, " ").sub(/\A\s*jarvis\s*[,;]?\s*/, "").squeeze(" ").strip
+    end
+
+    # Il piatto da cercare se la frase nomina Cookidoo (o chiede di cercare "sul Bimby"), "" se manca, altrimenti nil.
+    # "Su Cookidoo con quello che ho in frigo" resta una domanda per il modello, che propone i piatti.
+    def self.cookidoo_query(clean)
+      return nil if clean.match?(PRIVATE) || home?(clean)
+      return nil unless clean.match?(COOKIDOO) || (clean.match?(BIMBY) && clean.match?(SEARCH))
+
+      query = clean.gsub(ON_COOKIDOO, " ").gsub(BIMBY, " ").gsub(NOT_DISH, " ").tr(",;", "  ").squeeze(" ").strip
+      nil while query.sub!(/\A#{AROUND}(?=\s|\z)\s*/, "") || query.sub!(/(?:\A|\s+)#{AROUND}\z/, "")
+      query[0, 60].strip
     end
 
     # La frase chiede di cucinare con quello che c'è in casa?
@@ -262,6 +294,8 @@ module Dispensa
     end
 
     def handle(text, strict: false)
+      opened = open_proposed(text) and return opened
+
       foods = -> { @store.all.values.flatten.flat_map { |item| Dispensa.key(item.name) } }
       action = Commands.parse(text, strict: strict, foods: foods) or return nil
 
@@ -269,6 +303,7 @@ module Dispensa
       when :add then add(action.place, action.items)
       when :remove then remove(action.place, action.items, strict: !action.place.nil?)
       when :list then list(action.place)
+      when :search then search(action.query)
       when :cook then cook(text, action.list_first ? action.place || :all : nil, home: action.home, follow: action.follow, wide: action.wide)
       end
     end
@@ -301,6 +336,29 @@ module Dispensa
       end.join(" ")
     end
 
+    # Ricerca su Cookidoo chiesta per nome: nessun modello, la dashboard apre subito la pagina.
+    def search(query)
+      link = Dispensa.cookidoo_page(query)
+      Modules::Reply.new(query.empty? ? "Apro Cookidoo." : "Cerco #{query} su Cookidoo.", [link])
+    end
+
+    # "aprila", "apri la seconda", "apri la carbonara" dopo le idee di Jarvis. nil se non riguarda quei piatti.
+    def open_proposed(text)
+      links, at = @proposed
+      return nil unless links && Time.now - at < FOLLOW_UP
+
+      clean = Commands.normalize(text)
+      rest = clean[Commands::OPEN, 1] or return nil
+      rest = rest.gsub(Commands::ON_COOKIDOO, " ").gsub(/\b(?:ricett[ae]|piatt[oi]|idea|link)\b/, " ").squeeze(" ").strip
+      number = Commands::ORDINALS.find { |_, word| rest.match?(word) }&.first
+      wanted = Dispensa.key(rest)
+      link = if number then links[number]
+             elsif wanted.any? then links.find { |l| (wanted - Dispensa.key(l[:title])).empty? }
+             elsif clean.match?(/\A\S*(?:april[oa]|mel[oa])\b/) || clean.match?(/\bricetta\b/) then links.first
+             end
+      link && Modules::Reply.new("Apro #{link[:title].sub('Cookidoo: ', '')} su Cookidoo.", [link.merge(open: true)])
+    end
+
     # home: usa l'elenco degli alimenti; follow: la frase continua la richiesta di poco prima
     # ("ricetta per un dolce" … "vai con quello che ho in dispensa").
     # wide: la frase forse non è di cucina; se il modello lo conferma (o non risponde) → nil, e passa all'agente.
@@ -326,6 +384,7 @@ module Dispensa
       ideas = ideas.sub(/^\s*RICERCHE:.*\z/im, "").gsub(/\n{3,}/, "\n\n").strip
       searches = [home ? fallback_search : request_search(request)] if searches.all?(&:empty?) # il modello a volte dimentica la riga
       links = searches.compact.reject(&:empty?).uniq.first(3).map { |query| Dispensa.cookidoo_link(query) }
+      @proposed = [links, Time.now] unless links.empty?
       Modules::Reply.new([intro, ideas].compact.join("\n\n"), links)
     rescue StandardError => e
       if wide # nel dubbio, senza il modello online, la frase resta all'agente

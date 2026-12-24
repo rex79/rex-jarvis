@@ -20,7 +20,8 @@ module Modules
   DIR = File.expand_path("../modules", __dir__)
   NAME = /\A[a-z][a-z0-9_]{0,30}\z/
 
-  # Risposta con link: ognuno è { title:, url:, frame: } (frame: aprilo nel riquadro interno della dashboard).
+  # Risposta con link: ognuno è { title:, url:, frame: } (frame: aprilo nel riquadro interno della
+  # dashboard; open: aprilo subito, senza aspettare un tocco).
   Reply = Struct.new(:text, :links) do
     def to_s = text.to_s
   end

@@ -11,7 +11,7 @@ import json
 import sys
 
 # Aiuta Whisper con le parole di casa; non è un comando, solo un contesto per il riconoscimento.
-HINT = "Jarvis, aggiungi al congelatore i piselli. Cosa ho in frigo? Cosa posso cucinare a cena?"
+HINT = "Jarvis, aggiungi al congelatore i piselli. Cosa ho in frigo? Cosa posso cucinare a cena? Cerca su Cookidoo il risotto ai funghi."
 
 
 def transcribe(model, path):
