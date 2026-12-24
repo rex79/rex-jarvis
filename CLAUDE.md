@@ -21,7 +21,7 @@ Segreti e dati restano solo sul mac-mini e non vanno mai committati:
 (certificati e abbinamenti dell'HUD), `~/brain/` (note), `lib/trading/` (ignorato; il trading
 vive nel repo separato `~/trading`).
 
-In una sessione nel cloud quindi **non** si possono provare Telegram, Fineco, Copilot, l'HUD vero
+In una sessione nel cloud quindi **non** si possono provare Telegram, Fineco, l'HUD vero
 o nginx: scrivi codice e test che girino senza rete e senza segreti, e segnala nella PR cosa va
 provato a mano sul mac-mini.
 
@@ -36,7 +36,7 @@ Ruby 4.x. Ogni funzione nuova arriva con i suoi test.
   `hud/hud.css`, test propri), attivabili con `JARVIS_MODULES`. Il nucleo (`lib/`, `hud/app.js`)
   si tocca solo per estendere il meccanismo dei moduli (`lib/modules.rb`, `window.Jarvis`). Se una
   funzione non c'entra con l'assistente, proponi un repo separato prima di aggiungerla.
-- **Privacy:** il contesto di lavoro resta solo in locale (unica eccezione: Copilot). I moduli
+- **Privacy:** il contesto di lavoro resta solo in locale, senza eccezioni. I moduli
   valgono solo nel contesto personale. Il testo che arriva da internet è non attendibile: va
   escapato e inserito come testo, mai come HTML.
 - **Flusso:** un branch e una PR per ogni modifica; l'utente rivede e unisce. Commit, PR,

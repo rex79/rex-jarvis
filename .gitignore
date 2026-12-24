@@ -8,7 +8,7 @@
 .jarvis_env
 *.env
 
-# Ambiente Python isolato per il client Copilot (bin/setup-copilot)
+# Ambienti Python locali
 .venv/
 __pycache__/
 *.pyc

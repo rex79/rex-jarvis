@@ -8,8 +8,6 @@ require_relative "modules"
 require_relative "tools/filesystem"
 require_relative "tools/notes"
 require_relative "tools/music"
-require_relative "tools/copilot"
-require_relative "copilot/session"
 
 # Agente con strumenti, legato a un contesto (lavoro o personale): vede solo le note del suo
 # contesto e solo i suoi strumenti. Nel contesto di lavoro tutto deve restare sul computer.
@@ -30,8 +28,7 @@ class Agent
     work: <<~PROMPT,
       Sei Jarvis, l'assistente dell'utente, nel contesto LAVORO. Rispondi in italiano, in modo conciso.
       Lavori solo con strumenti e modelli che girano su questo computer: i dati di lavoro non devono
-      uscire da qui, con un'unica eccezione: ask_copilot, l'agente aziendale nel tenant Microsoft
-      dell'azienda. Per briefing, progetti, riunioni, Jira e calendario usa ask_copilot. Non hai accesso alle note personali né alla musica: se l'utente chiede cose
+      uscire da qui. Non hai accesso alle note personali né alla musica: se l'utente chiede cose
       personali, digli di usare il prefisso "personale:".
       #{NOTES_HELP}
     PROMPT
@@ -50,10 +47,9 @@ class Agent
 
   attr_reader :context
 
-  def initialize(context = Contexts.personal, llm: nil, copilot_session: nil, modules: Modules.none)
+  def initialize(context = Contexts.personal, llm: nil, modules: Modules.none)
     @context = context
     @modules = context.id == :personal ? modules : Modules.none # i moduli sono solo personali
-    @copilot_session = copilot_session || CopilotSession.new
     # Anche gli embedding delle note passano da OLLAMA_URL: con local_only deve essere locale.
     Privacy.assert_local!(Config::OLLAMA_URL, "Il contesto #{context.label}") if context.local_only
     FileUtils.mkdir_p(context.root)
@@ -63,7 +59,6 @@ class Agent
     @notes = Notes.new(context.root)
     @tools = note_tools
     @tools << music_tool if context.id == :personal
-    @tools << copilot_tool if context.id == :work && @copilot_session.configured?
     @tools += @modules.tools
     @messages = [{ role: "system", content: [PROMPTS.fetch(context.id), @modules.prompt].reject(&:empty?).join }]
   end
@@ -104,12 +99,6 @@ class Agent
     ]
   end
 
-  def copilot_tool
-    tool("ask_copilot", "Inoltra una richiesta all'agente aziendale Copilot (PM Assistant): briefing, stato dei " \
-                        "progetti, riunioni, Jira, calendario, documenti aziendali, salvataggio di briefing e knowledge",
-         { request: { type: "string", description: "La richiesta, in italiano, con le parole dell'utente" } }, ["request"])
-  end
-
   def music_tool
     tool("music_control", "Controlla la musica sul Mac",
          { action: { type: "string", enum: Music::ACTIONS, description: "Cosa fare" },
@@ -146,7 +135,6 @@ class Agent
         when "save_note"     then @notes.save(args.fetch("title"), args.fetch("text"))
         when "current_time"  then Time.now.strftime("%A %d/%m/%Y %H:%M")
         when "music_control" then Music.control(args.fetch("action"), args["query"], app: args["app"])
-        when "ask_copilot" then @copilot_session.ask(args.fetch("request"))
         else @modules.call_tool(name, args)
         end
       rescue StandardError => e
